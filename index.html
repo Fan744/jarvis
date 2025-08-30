@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jarvis YouTube Voice Assistant</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #141e30, #243b55);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+    }
+    h1 { font-size: 2rem; margin-bottom: 10px; }
+    #status { color: #00eaff; margin: 15px 0; font-size: 1.2rem; }
+    button {
+      padding: 12px 25px;
+      font-size: 1.2rem;
+      border-radius: 25px;
+      border: 2px solid #00eaff;
+      background: transparent;
+      color: #00eaff;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #00eaff;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎙 Jarvis - Auto Play YouTube</h1>
+  <p id="status">Click start & say: "Jarvis play Arijit Singh"</p>
+  <button id="start-btn">🎧 Start Listening</button>
+
+  <script>
+    const API_KEY = "AIzaSyCUW_0LcvzVi_y9i7XX056iE_MuUN27fmE"; // 🔑 यहां अपनी API key डालो
+
+    // 🎤 Speech Recognition
+    window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = new window.SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.continuous = true;
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+      recognition.start();
+      document.getElementById("status").innerText = "🎧 Listening...";
+    });
+
+    recognition.onresult = async (event) => {
+      const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+      document.getElementById("status").innerText = `🗣 You said: ${transcript}`;
+
+      if (transcript.includes("play")) {
+        const query = transcript.replace("jarvis play", "").trim();
+        if (query.length > 0) {
+          searchYouTube(query);
+        }
+      }
+    };
+
+    async function searchYouTube(query) {
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=${encodeURIComponent(query)}&key=${API_KEY}`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.items && data.items.length > 0) {
+          const videoId = data.items[0].id.videoId;
+          const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+          window.open(videoUrl, "_blank"); // ✅ नया tab में video open
+          document.getElementById("status").innerText = `▶ Playing: ${data.items[0].snippet.title}`;
+        } else {
+          document.getElementById("status").innerText = "⚠ No video found!";
+        }
+      } catch (err) {
+        document.getElementById("status").innerText = "❌ API Error: " + err;
+      }
+    }
+  </script>
+</body>
+</html>
